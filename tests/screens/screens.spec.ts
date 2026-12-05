@@ -51,6 +51,13 @@ test('walkthrough with screenshots S-01, S-02, S-12, S-09, S-16, Game Over', asy
   await settled(page);
   await shot(page, 'S-02_menu');
 
+  await clickButton(page, 'records');
+  await waitScene(page, 'Records');
+  await settled(page);
+  await shot(page, 'S-13_records_empty');
+  await clickButton(page, 'back');
+  await waitScene(page, 'Menu');
+
   await clickButton(page, 'endless');
   await waitScene(page, 'Game');
   await waitIdle(page);
@@ -130,4 +137,15 @@ test('walkthrough with screenshots S-01, S-02, S-12, S-09, S-16, Game Over', asy
   expect(after.record).toBe(over.gameOverResult?.score);
   await settled(page);
   await shot(page, 'S-12_after_reload_record');
+
+  // S-13 with the finished run in the top-10 (reload → menu → «Рекорди»).
+  await page.goto('/?test=1&seed=2026');
+  await page.waitForFunction(() => window.__BP__?.getState().ready === true);
+  await tap(page, (await layout(page)).buttons.start as Pt);
+  await waitScene(page, 'Menu');
+  await clickButton(page, 'records');
+  const rec = await waitScene(page, 'Records');
+  expect(rec.records?.[0]?.score).toBe(over.gameOverResult?.score);
+  await settled(page);
+  await shot(page, 'S-13_records');
 });

@@ -160,3 +160,11 @@ export function soundGlyph(muted: boolean) {
     }
   };
 }
+
+export function backGlyph(g: Phaser.GameObjects.Graphics, cx: number, cy: number): void {
+  g.beginPath();
+  g.moveTo(cx + 5, cy - 13);
+  g.lineTo(cx - 7, cy);
+  g.lineTo(cx + 5, cy + 13);
+  g.strokePath();
+}

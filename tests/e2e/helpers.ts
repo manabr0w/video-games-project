@@ -27,6 +27,8 @@ export interface BPState {
   fx: string[];
   gameOverResult: { score: number; best: number; place: number | null; reason: string } | null;
   settled: boolean;
+  records:
+    { place: number; score: number; date: string; top3: boolean; highlighted: boolean }[] | null;
   audio: { muted: boolean; unlocked: boolean; played: string[] };
 }
 

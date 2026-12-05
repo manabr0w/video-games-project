@@ -6,7 +6,12 @@ export default defineConfig({
     environment: 'node',
     coverage: {
       provider: 'v8',
-      include: ['src/core/**/*.ts', 'src/services/SaveService.ts', 'src/services/I18n.ts'],
+      include: [
+        'src/core/**/*.ts',
+        'src/services/SaveService.ts',
+        'src/services/I18n.ts',
+        'src/services/Records.ts',
+      ],
       exclude: ['src/core/types.ts'],
       reporter: ['text', 'html', 'json-summary'],
       thresholds: {

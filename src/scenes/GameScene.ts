@@ -459,6 +459,7 @@ export class GameScene extends BaseScene {
     audio.play('sfx_lose');
     const score = this.session.score;
     const place = save.addHighScore(score);
+    ctx().lastPlace = place;
     this.scene.launch(SCENES.gameOver, { score, best: save.bestScore, place, reason: 'noSpace' });
   }
 

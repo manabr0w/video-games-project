@@ -6,6 +6,7 @@ import type { BaseScene } from '../scenes/BaseScene';
 import { GameScene } from '../scenes/GameScene';
 import type { GameOverScene } from '../scenes/GameOverScene';
 import type { PreloadScene } from '../scenes/PreloadScene';
+import type { RecordsScene } from '../scenes/RecordsScene';
 
 export interface Point {
   x: number;
@@ -84,6 +85,10 @@ export function installTestApi(game: Phaser.Game): void {
         audio: { muted: audio.muted, unlocked: audio.unlocked, played: [...audio.played] },
         saveStatus: save.status,
         settled: top?.settled ?? false,
+        records: (() => {
+          const rs = game.scene.getScene(SCENES.records) as RecordsScene;
+          return rs.sys.isActive() ? rs.rows.map((r) => ({ ...r })) : null;
+        })(),
       };
     },
 

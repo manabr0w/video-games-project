@@ -10,6 +10,7 @@ import { GameScene } from './scenes/GameScene';
 import { MenuScene } from './scenes/MenuScene';
 import { PauseScene } from './scenes/PauseScene';
 import { PreloadScene } from './scenes/PreloadScene';
+import { RecordsScene } from './scenes/RecordsScene';
 import { createContext, setContext } from './services/AppContext';
 import { installTestApi } from './test/TestApi';
 
@@ -43,7 +44,7 @@ async function start(): Promise<void> {
       autoCenter: Phaser.Scale.CENTER_BOTH,
     },
     render: { antialias: true },
-    scene: [BootScene, PreloadScene, MenuScene, GameScene, PauseScene, GameOverScene],
+    scene: [BootScene, PreloadScene, MenuScene, RecordsScene, GameScene, PauseScene, GameOverScene],
   });
 
   // M toggles sound in every scene (GDD §4).

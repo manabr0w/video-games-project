@@ -66,9 +66,9 @@ export class MenuScene extends BaseScene {
     );
     this.reg(
       'records',
-      new Button(this, 120, 784, 480, 100, t('menu.records'), 'disabled', undefined, {
-        badge: soon,
-      }),
+      new Button(this, 120, 784, 480, 100, t('menu.records'), 'secondary', () =>
+        this.scene.start(SCENES.records),
+      ),
     );
     this.reg(
       'settings',

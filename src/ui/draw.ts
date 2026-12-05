@@ -14,6 +14,7 @@ export function text(
     fontSize: `${opts.size ?? 28}px`,
     fontStyle: String(opts.weight ?? 400),
     color: opts.color ?? TXT.main,
+    align: 'center',
   });
   t.setOrigin(opts.align ?? 0.5, 0.5);
   return t;
@@ -143,6 +144,35 @@ export function dustPill(scene: Phaser.Scene, x: number, y: number, value: numbe
     size: 24,
     weight: 700,
     color: TXT.magenta,
+    align: 0,
+  });
+}
+
+/** Five-pointed star ★ drawn as a polygon (no glyph/font dependency). */
+export function star(g: Phaser.GameObjects.Graphics, cx: number, cy: number, r: number): void {
+  const pts: Phaser.Math.Vector2[] = [];
+  for (let i = 0; i < 10; i++) {
+    const a = ((-90 + i * 36) * Math.PI) / 180;
+    const rr = i % 2 ? r * 0.45 : r;
+    pts.push(new Phaser.Math.Vector2(cx + rr * Math.cos(a), cy + rr * Math.sin(a)));
+  }
+  g.fillPoints(pts, true);
+}
+
+/** Pill with ★ and a value (S-03/S-13 top bar). */
+export function starPill(scene: Phaser.Scene, x: number, y: number, value: number): void {
+  baked(scene, 'star_pill', 144, 56, (g) => {
+    g.fillStyle(PAL.panel, 1);
+    g.fillRoundedRect(2, 2, 140, 52, 26);
+    g.lineStyle(2, PAL.yellow, 0.8);
+    g.strokeRoundedRect(2, 2, 140, 52, 26);
+    g.fillStyle(PAL.yellow, 1);
+    star(g, 44, 28, 14);
+  }).setPosition(x - 2, y - 2);
+  text(scene, x + 64, y + 26, String(value), {
+    size: 24,
+    weight: 700,
+    color: TXT.yellow,
     align: 0,
   });
 }

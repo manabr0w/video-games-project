@@ -99,4 +99,5 @@ export const SCENES = {
   game: 'Game',
   pause: 'Pause',
   gameOver: 'GameOver',
+  records: 'Records',
 } as const;

@@ -11,6 +11,8 @@ export interface AppContext {
   /** `?test=1` enables window.__BP__. */
   testMode: boolean;
   version: string;
+  /** Top-10 place of the most recent finished run in this session (highlighted on S-13). */
+  lastPlace: number | null;
 }
 
 export function parseSeed(value: string | null): number | null {
@@ -29,6 +31,7 @@ export function createContext(search: string): AppContext {
     seed: parseSeed(params.get('seed')),
     testMode: params.get('test') === '1',
     version: __APP_VERSION__,
+    lastPlace: null,
   };
 }
 
