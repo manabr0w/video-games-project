@@ -1,0 +1,9 @@
+name: block-puzzles
+
+services:
+  game:
+    build: .
+    ports:
+      # Port 8080 is fixed by the GDD (§14.4); GAME_PORT only helps when 8080 is busy locally.
+      - '${GAME_PORT:-8080}:80'
+    restart: unless-stopped
