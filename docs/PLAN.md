@@ -58,11 +58,12 @@ Legend: `[ ]` open, `[x]` done (verified by the test listed in the right column)
 
 ## 5. Test → fix loop
 
-| #       | Task                                                                             | Evidence                    |
-| ------- | -------------------------------------------------------------------------------- | --------------------------- |
-| [x] 5.1 | Full run on `npm run preview` and Docker (`BASE_URL=http://localhost:8080`)      | `docs/testing/test-runs.md` |
-| [x] 5.2 | Screenshots S-01, S-02, S-12, S-09, Game Over — desktop 1280×800 & phone 390×844 | `docs/testing/screenshots/` |
-| [x] 5.3 | Decisions logged                                                                 | `docs/DECISIONS.md`         |
+| #       | Task                                                                                   | Evidence                                                  |
+| ------- | -------------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| [x] 5.1 | Full run on `npm run preview` and Docker (`BASE_URL=http://localhost:8080`)            | `docs/testing/test-runs.md`                               |
+| [x] 5.2 | Screenshots S-01, S-02, S-12, S-09, Game Over — desktop 1280×800 & phone 390×844       | `docs/testing/screenshots/`                               |
+| [x] 5.3 | Decisions logged                                                                       | `docs/DECISIONS.md`                                       |
+| [x] 6.1 | S-13 Records screen (post-MVP): table, highlight, empty state, unit + e2e, screenshots | `src/scenes/RecordsScene.ts`, `tests/e2e/records.spec.ts` |
 
 ## Status
 

@@ -2,7 +2,7 @@
 
 Неонова космічна головоломка з блоками для браузера (ПК і телефон): перетягуйте фігури на поле 8×8,
 заповнюйте рядки й стовпці, збирайте комбо та серії. Поточна версія — **MVP** (етап 2 плану з GDD):
-нескінченний режим із рекордом і топ-10.
+нескінченний режим із рекордом і екран «Рекорди» (топ-10 результатів).
 
 Стек: Phaser 3.90 · TypeScript 5 (strict) · Vite · Vitest · Playwright · Docker + nginx.
 Геймдизайн-документ: [`docs/gdd.html`](docs/gdd.html) / [`docs/Block_Puzzles_GDD.pdf`](docs/Block_Puzzles_GDD.pdf).
@@ -78,15 +78,15 @@ src/
     ShapeGenerator.ts  ваги Easy/Normal/Hard, пороги 800/2000, чесна гарантія
     Scoring.ts         base(L), множник серії, Perfect Clear
     GameSession.ts     порядок обробки ходу (§6.5), події, кінець гри
-  scenes/              Boot, Preload (S-01), Menu (S-02), Game (S-12), Pause (S-09 + S-16), GameOver
+  scenes/              Boot, Preload (S-01), Menu (S-02), Records (S-13), Game (S-12), Pause (S-09 + S-16), GameOver
   ui/                  кнопки UI-кіту, панелі, логотип, запечені текстури
   fx/                  спалах ліній, частинки, спливаючий текст, тряска
-  services/            SaveService (localStorage, схема v1), AudioService (WebAudio), I18n, AppContext
+  services/            SaveService (localStorage, схема v1), Records (модель S-13), AudioService (WebAudio), I18n, AppContext
   locales/             uk.json (основна), en.json (заглушка)
   test/TestApi.ts      window.__BP__ (лише з ?test=1)
 tests/
   unit/                Vitest — ядро, SaveService, I18n
-  e2e/                 Playwright — TC-01…TC-06, smoke, пауза, звук
+  e2e/                 Playwright — TC-01…TC-06, smoke, пауза, звук, рекорди
   docker/              TC-00 (лише проти Docker)
   screens/             прохід зі скріншотами
 docs/                  GDD, PLAN.md, DECISIONS.md, testing/ (test-runs.md, скріншоти)
