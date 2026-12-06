@@ -1,0 +1,31 @@
+{
+  "id": 5,
+  "world": 1,
+  "titleKey": "level.5.title",
+  "seed": 5031,
+  "difficulty": "easy",
+  "goals": [
+    {
+      "type": "lines",
+      "target": 8
+    }
+  ],
+  "moves": 32,
+  "stars": [0, 3, 6],
+  "board": [
+    "........",
+    "........",
+    "........",
+    "........",
+    "........",
+    "........",
+    "........",
+    "........"
+  ],
+  "startPowerUps": [],
+  "tutorial": "energy",
+  "reward": {
+    "bomb": 1,
+    "laser": 1
+  }
+}

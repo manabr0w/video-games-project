@@ -17,6 +17,7 @@
     "test:e2e": "playwright test",
     "test:e2e:docker": "BASE_URL=http://localhost:8080 playwright test",
     "screenshots": "playwright test -c playwright.screens.config.ts",
+    "levels:check": "vitest run -c scripts/vitest.levels.config.ts",
     "lint": "eslint . --max-warnings 0",
     "format": "prettier --write .",
     "format:check": "prettier --check ."

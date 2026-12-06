@@ -1,0 +1,28 @@
+{
+  "id": 14,
+  "world": 3,
+  "titleKey": "level.14.title",
+  "seed": 14031,
+  "difficulty": "normal",
+  "goals": [
+    {
+      "type": "crystals",
+      "target": 8
+    }
+  ],
+  "moves": 27,
+  "stars": [0, 4, 7],
+  "board": [
+    ".C....C.",
+    "A..C....",
+    "....A..C",
+    "C.......",
+    ".....C..",
+    "..C...A.",
+    "..A....C",
+    "...C...."
+  ],
+  "startPowerUps": [],
+  "tutorial": null,
+  "reward": null
+}

@@ -41,5 +41,20 @@
   "records.best": "Найкращий результат",
   "records.campaign": "Кампанія",
   "records.place": "{n}.",
-  "records.empty": "Ще немає результатів.\nЗіграйте в нескінченний режим"
+  "records.empty": "Ще немає результатів.\nЗіграйте в нескінченний режим",
+  "level.1.title": "Перший маяк",
+  "level.2.title": "Лінія світла",
+  "level.3.title": "Подвійний спалах",
+  "level.4.title": "Перший вибух",
+  "level.5.title": "Маяк Орбіти",
+  "level.6.title": "Уламки",
+  "level.7.title": "Дрейф",
+  "level.8.title": "Щільний потік",
+  "level.9.title": "Рахунок у поясі",
+  "level.10.title": "Маяк Поясу",
+  "level.11.title": "Перший лід",
+  "level.12.title": "Кристальний пил",
+  "level.13.title": "Холодне сяйво",
+  "level.14.title": "Дзеркала туманності",
+  "level.15.title": "Маяк Туманності"
 }

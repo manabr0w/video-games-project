@@ -1,0 +1,30 @@
+{
+  "id": 10,
+  "world": 2,
+  "titleKey": "level.10.title",
+  "seed": 10031,
+  "difficulty": "normal",
+  "goals": [
+    {
+      "type": "asteroids"
+    }
+  ],
+  "moves": 30,
+  "stars": [0, 4, 7],
+  "board": [
+    ".A....A.",
+    "...A....",
+    "A....A..",
+    ".......A",
+    "..A.....",
+    "....A..A",
+    ".A......",
+    "...A..A."
+  ],
+  "startPowerUps": ["laser"],
+  "tutorial": "laser",
+  "reward": {
+    "reroll": 2,
+    "bomb": 1
+  }
+}

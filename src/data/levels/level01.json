@@ -1,0 +1,28 @@
+{
+  "id": 1,
+  "world": 1,
+  "titleKey": "level.1.title",
+  "seed": 1031,
+  "difficulty": "easy",
+  "goals": [
+    {
+      "type": "score",
+      "target": 100
+    }
+  ],
+  "moves": 30,
+  "stars": [0, 8, 14],
+  "board": [
+    "........",
+    "........",
+    "........",
+    "........",
+    "........",
+    "........",
+    "........",
+    "........"
+  ],
+  "startPowerUps": [],
+  "tutorial": "drag",
+  "reward": null
+}
