@@ -28,6 +28,17 @@ export class Rng {
     return items[this.int(items.length)] as T;
   }
 
+  /**
+   * Seed of an independent stream derived from `seed` (murmur3 fmix32 of seed and stream id).
+   * Used so that extra random draws (e.g. energy rewards) never shift the piece sequence.
+   */
+  static deriveSeed(seed: number, stream: number): number {
+    let h = (seed ^ Math.imul(stream, 0x9e3779b9)) >>> 0;
+    h = Math.imul(h ^ (h >>> 16), 0x85ebca6b);
+    h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);
+    return (h ^ (h >>> 16)) >>> 0;
+  }
+
   /** A fresh random uint32 seed (used by endless mode, where the seed is random). */
   static randomSeed(): number {
     return Math.floor(Math.random() * 4294967296) >>> 0;

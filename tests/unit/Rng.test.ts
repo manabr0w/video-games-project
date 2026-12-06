@@ -58,4 +58,23 @@ describe('Rng (mulberry32)', () => {
     expect(s).toBeGreaterThanOrEqual(0);
     expect(s).toBeLessThan(2 ** 32);
   });
+
+  it('deriveSeed() is deterministic, uint32 and differs per stream and seed', () => {
+    const d = Rng.deriveSeed(42, 1);
+    expect(Rng.deriveSeed(42, 1)).toBe(d);
+    expect(Number.isInteger(d)).toBe(true);
+    expect(d).toBeGreaterThanOrEqual(0);
+    expect(d).toBeLessThan(2 ** 32);
+    expect(Rng.deriveSeed(42, 2)).not.toBe(d);
+    expect(Rng.deriveSeed(43, 1)).not.toBe(d);
+    expect(d).not.toBe(42);
+  });
+
+  it('a derived stream does not repeat the parent stream', () => {
+    const parent = new Rng(42);
+    const child = new Rng(Rng.deriveSeed(42, 1));
+    const a = Array.from({ length: 20 }, () => parent.next());
+    const b = Array.from({ length: 20 }, () => child.next());
+    expect(b.some((v) => a.includes(v))).toBe(false);
+  });
 });
