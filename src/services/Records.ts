@@ -1,8 +1,8 @@
 import type { HighScore, SaveData } from './SaveService';
 import { MAX_HIGH_SCORES } from './SaveService';
 
-/** 20 levels × 3 stars (GDD §5). */
-export const MAX_CAMPAIGN_STARS = 60;
+/** 15 levels × 3 stars: worlds 1–3 after the scope cut (D-31, D-47). */
+export const MAX_CAMPAIGN_STARS = 45;
 
 export interface RecordRow {
   place: number;

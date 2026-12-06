@@ -1,5 +1,7 @@
 import { Board, BOARD_SIZE, type ClearResult } from './Board';
 import { Energy, ENERGY_RNG_STREAM } from './Energy';
+import { Goals, starsForMovesLeft, type GoalState } from './Goals';
+import { buildBoard, parseLevel } from './LevelLoader';
 import {
   applyBomb,
   applyLaser,
@@ -31,7 +33,12 @@ export interface MoveOutcome extends MoveResult {
   cellsPlaced: number;
   linePoints: number;
   perfectBonus: number;
+  /** Points for collected crystals (+20 each, no multiplier); included in `points`. */
+  crystalPoints: number;
+  /** Cells that became empty. */
   clearedCells: ClearResult['cells'];
+  /** Ice cells that lost their layer and stayed as normal blocks. */
+  damagedCells: ClearResult['damaged'];
 }
 
 /** Result of a power-up that was applied (GameSession.usePowerUp). */
@@ -59,13 +66,23 @@ export interface EnergyReward {
   energy: number;
 }
 
-export type LoseReason = 'noSpace' | 'surrender';
+export type LoseReason = 'noSpace' | 'moves' | 'surrender';
 
 /** Payload of 'lose'. */
 export interface LosePayload {
   score: number;
   reason: LoseReason;
 }
+
+/** Payload of 'win' (campaign only). */
+export interface WinPayload {
+  score: number;
+  movesLeft: number;
+  /** 1–3, from the level's star thresholds (GDD §10.1). */
+  stars: number;
+}
+
+const noInventory = (): Inventory => ({ bomb: 0, laser: 0, reroll: 0, rotate: 0 });
 
 type Handler = (payload: unknown) => void;
 
@@ -81,21 +98,27 @@ const NOT_PLACED: MoveOutcome = Object.freeze({
   cellsPlaced: 0,
   linePoints: 0,
   perfectBonus: 0,
+  crystalPoints: 0,
   clearedCells: [],
+  damagedCells: [],
 }) as MoveOutcome;
 
 /**
- * One game run. The MVP supports the endless mode only (level = null):
- * empty 8x8 board, no move limit, difficulty driven by the score (GDD §10.4).
- * Move processing follows GDD §6.5.
+ * One game run. Move processing follows GDD §6.5.
+ * - Endless (level = null): empty 8x8 board, no move limit, difficulty driven by the score
+ *   (GDD §10.4), random seed unless one is given.
+ * - Campaign (level !== null): board, seed, difficulty, goals and move limit come from the
+ *   level (GDD §10.1, §10.2); the `seed` argument is ignored.
  *
- * Power-ups (GDD §9) are on when an inventory is passed; with `null` they are off and the
- * session behaves as in the MVP (no energy, game over as soon as nothing fits).
+ * Power-ups (GDD §9) come from the inventory passed in (null = none, no energy) and, in the
+ * campaign, from the level's `startPowerUps`, which are spent first and never saved (D-44).
  */
 export class GameSession {
-  readonly board = new Board();
+  readonly board: Board;
   readonly tray: (Shape | null)[] = [null, null, null];
   readonly seed: number;
+  /** The level being played, or null in endless mode. */
+  readonly level: LevelData | null;
   private readonly generator: ShapeGenerator;
   private readonly streakCounter = new Streak();
   private readonly handlers = new Map<SessionEvent, Set<Handler>>();
@@ -103,12 +126,25 @@ export class GameSession {
   private _moves = 0;
   private _gameOver = false;
   private _stuck = false;
+  private _won = false;
   private readonly _inventory: Inventory | null;
+  private readonly levelInventory = noInventory();
+  private readonly goalTracker: Goals | null;
   private readonly energyMeter: Energy;
 
+  /** @throws LevelError when `level` is not a valid level (GDD §10.2). */
   constructor(level: LevelData | null, inventory: Inventory | null, seed?: number) {
-    if (level !== null) throw new Error('Campaign levels are not part of the MVP');
-    this.seed = seed ?? Rng.randomSeed();
+    this.level = level === null ? null : parseLevel(level);
+    if (this.level) {
+      this.seed = this.level.seed;
+      this.board = buildBoard(this.level);
+      this.goalTracker = new Goals(this.level);
+      for (const p of this.level.startPowerUps) this.levelInventory[p]++;
+    } else {
+      this.seed = seed ?? Rng.randomSeed();
+      this.board = new Board();
+      this.goalTracker = null;
+    }
     this._inventory = inventory === null ? null : { ...inventory };
     this.generator = new ShapeGenerator(new Rng(this.seed));
     this.energyMeter = new Energy(new Rng(Rng.deriveSeed(this.seed, ENERGY_RNG_STREAM)));
@@ -128,7 +164,23 @@ export class GameSession {
     return this._gameOver;
   }
   get difficulty(): Difficulty {
-    return difficultyForScore(this._score);
+    return this.level ? this.level.difficulty : difficultyForScore(this._score);
+  }
+  /** Moves left in a campaign level; null in endless mode (no limit). */
+  get movesLeft(): number | null {
+    return this.level ? this.level.moves - this._moves : null;
+  }
+  /** All goals of the level were completed. */
+  get won(): boolean {
+    return this._won;
+  }
+  /** Progress of each sub-goal; null in endless mode. */
+  get goals(): GoalState[] | null {
+    return this.goalTracker ? this.goalTracker.states() : null;
+  }
+  /** The level's start power-ups still unused (never saved, D-44); all 0 in endless mode. */
+  get levelPowerUps(): Inventory {
+    return { ...this.levelInventory };
   }
   /** Nothing fits but power-ups can still be used (GDD §6.5 step 9). */
   get stuck(): boolean {
@@ -138,7 +190,7 @@ export class GameSession {
   get energy(): number {
     return this.energyMeter.value;
   }
-  /** A copy of the current inventory, or null when power-ups are off. */
+  /** A copy of the saved inventory, or null when none was passed. Write this one back (D-44). */
   get inventory(): Inventory | null {
     return this._inventory === null ? null : { ...this._inventory };
   }
@@ -186,27 +238,24 @@ export class GameSession {
     this.streakCounter.register(lineCount);
     const perfectClear = lineCount > 0 && this.board.isEmpty();
     const s = scoreMove({ cellsPlaced, lines: lineCount, streak: this.streak, perfectClear });
-    this._score += s.total;
+    const points = s.total + cleared.points;
+    this._score += points;
 
     const outcome: MoveOutcome = {
       placed: true,
       clearedRows: lines.rows,
       clearedCols: lines.cols,
-      destroyed: {
-        blocks: cleared.blocks,
-        asteroids: 0,
-        crystals: 0,
-        iceBroken: 0,
-        holesClosed: 0,
-      },
-      points: s.total,
+      destroyed: cleared.destroyed,
+      points,
       streak: this.streak,
       multiplier: s.multiplier,
       perfectClear,
       cellsPlaced,
       linePoints: s.linePoints,
       perfectBonus: s.perfectBonus,
+      crystalPoints: cleared.points,
       clearedCells: cleared.cells,
+      damagedCells: cleared.damaged,
     };
     this.emit('placed', outcome);
     if (lineCount > 0) this.emit('linesCleared', outcome);
@@ -215,10 +264,15 @@ export class GameSession {
       for (const type of this.energyMeter.add(lineCount)) this.grantEnergyReward(type);
     }
 
-    // 6. goals — none in endless mode
+    // 6. goals (campaign) → WIN, even on the last move
+    if (this.updateGoals(lineCount, cleared.destroyed)) return outcome;
     // 7. new set when the tray is empty
     if (this.tray.every((p) => p === null)) this.refillTray();
-    // 8. move limit — none in endless mode
+    // 8. move limit (campaign)
+    if (this.movesLeft !== null && this.movesLeft <= 0) {
+      this.end('moves');
+      return outcome;
+    }
     // 9. nothing fits: stuck if power-ups can help, otherwise game over
     this.checkGameOver();
     return outcome;
@@ -252,6 +306,29 @@ export class GameSession {
     return true;
   }
 
+  /**
+   * Step 6: adds an action's results to the goals, emits 'goalProgress' when something
+   * changed and wins when all goals are done. Returns true when the level was won.
+   */
+  private updateGoals(lines: number, destroyed: Destroyed): boolean {
+    if (!this.goalTracker) return false;
+    if (this.goalTracker.update({ score: this._score, lines, destroyed })) {
+      this.emit('goalProgress', this.goalTracker.states());
+    }
+    if (!this.goalTracker.done) return false;
+    this._gameOver = true;
+    this._won = true;
+    this._stuck = false;
+    const movesLeft = this.movesLeft as number;
+    const payload: WinPayload = {
+      score: this._score,
+      movesLeft,
+      stars: starsForMovesLeft(movesLeft, (this.level as LevelData).stars),
+    };
+    this.emit('win', payload);
+    return true;
+  }
+
   private end(reason: LoseReason): void {
     this._gameOver = true;
     this._stuck = false;
@@ -261,14 +338,19 @@ export class GameSession {
 
   // ---- Power-ups (GDD §9) ----
 
-  /** True when at least one power-up in the inventory can be used right now. */
+  /** Power-ups of a type available now: level start power-ups plus the saved inventory. */
+  powerUpCount(type: PowerUpType): number {
+    return this.levelInventory[type] + (this._inventory?.[type] ?? 0);
+  }
+
+  /** True when at least one available power-up can be used right now. */
   hasPowerUps(): boolean {
-    if (this._gameOver || this._inventory === null) return false;
-    const inv = this._inventory;
+    if (this._gameOver) return false;
+    const n = (t: PowerUpType) => this.powerUpCount(t);
     return (
-      inv.reroll > 0 ||
-      (inv.rotate > 0 && this.tray.some((p) => canRotate(p))) ||
-      ((inv.bomb > 0 || inv.laser > 0) && this.boardHasTargets())
+      n('reroll') > 0 ||
+      (n('rotate') > 0 && this.tray.some((p) => canRotate(p))) ||
+      ((n('bomb') > 0 || n('laser') > 0) && this.boardHasTargets())
     );
   }
 
@@ -284,8 +366,8 @@ export class GameSession {
    * laser `{ line, index }`, rotate `{ trayIndex }`, reroll none.
    */
   canUsePowerUp(type: PowerUpType, target?: PowerUpTarget): boolean {
-    if (this._gameOver || this._inventory === null) return false;
-    if (!(this._inventory[type] > 0)) return false;
+    if (this._gameOver) return false;
+    if (!(this.powerUpCount(type) > 0)) return false;
     switch (type) {
       case 'bomb':
         return target !== undefined && 'cell' in target && canBomb(this.board, ...target.cell);
@@ -343,10 +425,14 @@ export class GameSession {
         this.refillTray();
         break;
     }
-    (this._inventory as Inventory)[type]--;
+    // Level start power-ups are spent first (D-44).
+    if (this.levelInventory[type] > 0) this.levelInventory[type]--;
+    else (this._inventory as Inventory)[type]--;
     this._score += effect.points;
     effect.tray = this.tray.slice();
     this.emit('powerUpUsed', effect);
+    // Lines cleared and objects destroyed by power-ups count towards the goals (GDD §9).
+    if (this.updateGoals(type === 'laser' ? 1 : 0, effect.destroyed)) return effect;
     // Re-check step 9: using the last power-up without freeing space ends the run.
     this.checkGameOver();
     return effect;

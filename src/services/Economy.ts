@@ -7,13 +7,18 @@ import {
   POWER_UP_PRICES,
   POWER_UP_TYPES,
 } from '../core/PowerUps';
+import { starsForMovesLeft } from '../core/Goals';
+import {
+  CAMPAIGN_LEVELS,
+  CAMPAIGN_WORLDS,
+  LEVELS_PER_WORLD,
+  worldOfLevel,
+} from '../core/LevelLoader';
 import type { Inventory, PowerUpType } from '../core/types';
 import type { SaveData } from './SaveService';
 
-/** Campaign size after the scope cut (D-31): worlds 1–3, 5 levels each. */
-export const LEVELS_PER_WORLD = 5;
-export const CAMPAIGN_WORLDS = 3;
-export const CAMPAIGN_LEVELS = LEVELS_PER_WORLD * CAMPAIGN_WORLDS;
+// Campaign size and star thresholds live in the core; re-exported for the scenes.
+export { CAMPAIGN_LEVELS, CAMPAIGN_WORLDS, LEVELS_PER_WORLD, starsForMovesLeft, worldOfLevel };
 export const MAX_LEVEL_STARS = 3;
 
 /** Stars needed to open world N (GDD §10.1: 5 / 15 / 25 for worlds 2 / 3 / 4). */
@@ -99,17 +104,6 @@ export function awardEndless(save: SaveData, score: number): number {
 
 // ---- Campaign ----
 
-/**
- * Stars for a won level: how many thresholds `movesLeft` reaches (GDD §10.1).
- * The first threshold is 0, so a win always gives at least 1 star.
- */
-export function starsForMovesLeft(
-  movesLeft: number,
-  thresholds: readonly [number, number, number],
-): number {
-  return thresholds.filter((t) => movesLeft >= t).length;
-}
-
 export interface LevelCompletion {
   /** Stars earned for the first time on this run. */
   newStars: number;
@@ -177,11 +171,6 @@ export function totalStars(save: SaveData): number {
   for (let id = 1; id <= CAMPAIGN_LEVELS; id++)
     sum += clampStars(save.levels[String(id)]?.stars ?? 0);
   return sum;
-}
-
-/** World of a level id: levels 1–5 → 1, 6–10 → 2, … */
-export function worldOfLevel(id: number): number {
-  return Math.floor((id - 1) / LEVELS_PER_WORLD) + 1;
 }
 
 /**

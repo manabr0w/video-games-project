@@ -1,3 +1,4 @@
+import { lineHit, noDestroyed, type Destroyed } from './CellRules';
 import type { Cell, Shape } from './types';
 
 export const BOARD_SIZE = 8;
@@ -7,18 +8,33 @@ export interface FullLines {
   cols: number[];
 }
 
+export interface ClearedCell {
+  row: number;
+  col: number;
+  color?: Cell['color'];
+  /** Kind of the cell before the clear. */
+  kind: Cell['kind'];
+}
+
 export interface ClearResult {
+  /** Normal blocks removed (same as `destroyed.blocks`). */
   blocks: number;
-  /** Colours of the cleared cells, for VFX. */
-  cells: Array<{ row: number; col: number; color?: Cell['color'] }>;
+  /** Per-kind counts for MoveResult.destroyed and the level goals (GDD §8). */
+  destroyed: Destroyed;
+  /** Points from collected crystals (+20 each, no multiplier). */
+  points: number;
+  /** Cells that became empty, for VFX. */
+  cells: ClearedCell[];
+  /** Ice cells that lost their layer and stayed on the board as normal blocks. */
+  damaged: ClearedCell[];
 }
 
 const empty = (): Cell => ({ kind: 'empty' });
 
 /**
  * 8x8 grid (GDD §6.1). Coordinates are (row, col) from (0,0) top-left to (7,7).
- * The MVP uses only `empty` and `block` cells; special cells are representable
- * so that later stages can extend the rules without changing the API.
+ * Endless mode uses only `empty` and `block`; campaign levels add asteroids, ice and
+ * crystals (GDD §8). Black holes are representable but cut from the campaign (D-31).
  */
 export class Board {
   private cells: Cell[][];
@@ -92,20 +108,32 @@ export class Board {
     return { rows, cols };
   }
 
-  /** Clears all given lines simultaneously; a cell shared by a row and a column is cleared once. */
+  /**
+   * Clears all given lines simultaneously with the GDD §8 rules (CellRules.lineHit); a cell
+   * shared by a row and a column is hit once.
+   */
   clearLines(lines: FullLines): ClearResult {
     const toClear = new Map<string, { row: number; col: number }>();
     for (const r of lines.rows)
       for (let c = 0; c < BOARD_SIZE; c++) toClear.set(`${r},${c}`, { row: r, col: c });
     for (const c of lines.cols)
       for (let r = 0; r < BOARD_SIZE; r++) toClear.set(`${r},${c}`, { row: r, col: c });
-    const result: ClearResult = { blocks: 0, cells: [] };
+    const result: ClearResult = {
+      blocks: 0,
+      destroyed: noDestroyed(),
+      points: 0,
+      cells: [],
+      damaged: [],
+    };
     for (const { row, col } of toClear.values()) {
       const cell = this.cells[row]![col]!;
-      if (cell.kind === 'block') result.blocks++;
-      result.cells.push({ row, col, color: cell.color });
-      this.cells[row]![col] = empty();
+      const hit = lineHit(cell, result.destroyed);
+      result.points += hit.points;
+      const info: ClearedCell = { row, col, color: cell.color, kind: cell.kind };
+      (hit.after.kind === 'empty' ? result.cells : result.damaged).push(info);
+      this.cells[row]![col] = hit.after;
     }
+    result.blocks = result.destroyed.blocks;
     return result;
   }
 

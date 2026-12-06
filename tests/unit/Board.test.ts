@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { Board, BOARD_SIZE } from '../../src/core/Board';
 import { getShape } from '../../src/core/Shapes';
+import { lineHit, noDestroyed } from '../../src/core/CellRules';
+import type { Cell } from '../../src/core/types';
 
 const CHECKER = Array.from({ length: 8 }, (_, r) =>
   Array.from({ length: 8 }, (_, c) => ((r + c) % 2 === 0 ? 1 : 0)),
@@ -120,5 +122,90 @@ describe('Board (GDD 6.1, 6.3)', () => {
     const b = new Board();
     expect(() => b.getCell(8, 0)).toThrow();
     expect(() => b.setCell(0, -1, { kind: 'empty' })).toThrow();
+  });
+});
+
+describe('Board — special cells in line clears (GDD §8)', () => {
+  const block: Cell = { kind: 'block', color: 'lime' };
+  /** Fills row `r` with blocks, then puts the given special cells on it. */
+  const row = (b: Board, r: number, special: Array<[number, Cell]> = []) => {
+    for (let c = 0; c < 8; c++) b.setCell(r, c, block);
+    for (const [c, cell] of special) b.setCell(r, c, cell);
+  };
+
+  it('asteroids, ice and crystals count as filled; a line of them clears', () => {
+    const b = new Board();
+    row(b, 0, [
+      [0, { kind: 'asteroid' }],
+      [1, { kind: 'ice', color: 'cyan' }],
+      [2, { kind: 'crystal' }],
+    ]);
+    expect(b.findFullLines().rows).toEqual([0]);
+  });
+
+  it('asteroid: destroyed by the clear', () => {
+    const b = new Board();
+    row(b, 3, [[4, { kind: 'asteroid' }]]);
+    const res = b.clearLines(b.findFullLines());
+    expect(res.destroyed).toMatchObject({ blocks: 7, asteroids: 1 });
+    expect(res.blocks).toBe(7);
+    expect(b.getCell(3, 4).kind).toBe('empty');
+    expect(res.cells.find((c) => c.col === 4)!.kind).toBe('asteroid');
+  });
+
+  it('crystal: collected for +20 points', () => {
+    const b = new Board();
+    row(b, 1, [
+      [0, { kind: 'crystal' }],
+      [7, { kind: 'crystal' }],
+    ]);
+    const res = b.clearLines(b.findFullLines());
+    expect(res.destroyed.crystals).toBe(2);
+    expect(res.points).toBe(40);
+    expect(b.isEmpty()).toBe(true);
+  });
+
+  it('ice needs two clears: first leaves a normal block of the same colour', () => {
+    const b = new Board();
+    row(b, 5, [[2, { kind: 'ice', color: 'orange', iceHp: 2 }]]);
+    const first = b.clearLines(b.findFullLines());
+    expect(first.destroyed).toMatchObject({ iceBroken: 1, blocks: 7 });
+    expect(first.damaged).toEqual([{ row: 5, col: 2, color: 'orange', kind: 'ice' }]);
+    expect(first.cells).toHaveLength(7);
+    expect(b.getCell(5, 2)).toEqual({ kind: 'block', color: 'orange' });
+    expect(b.isFilled(5, 2)).toBe(true);
+    expect(b.isEmpty()).toBe(false);
+
+    row(b, 5, [[2, b.getCell(5, 2)]]);
+    const second = b.clearLines(b.findFullLines());
+    expect(second.destroyed).toMatchObject({ iceBroken: 0, blocks: 8 });
+    expect(b.isEmpty()).toBe(true);
+  });
+
+  it('ice in a cleared row AND column takes only one hit', () => {
+    const b = new Board();
+    for (let i = 0; i < 8; i++) {
+      b.setCell(4, i, block);
+      b.setCell(i, 4, block);
+    }
+    b.setCell(4, 4, { kind: 'ice', color: 'violet' });
+    const lines = b.findFullLines();
+    expect(lines).toEqual({ rows: [4], cols: [4] });
+    const res = b.clearLines(lines);
+    expect(res.destroyed.iceBroken).toBe(1);
+    expect(res.destroyed.blocks).toBe(14);
+    expect(b.getCell(4, 4)).toEqual({ kind: 'block', color: 'violet' });
+    expect(b.filledCount()).toBe(1);
+  });
+
+  it('lineHit leaves empty and hole cells as they are', () => {
+    const d = noDestroyed();
+    expect(lineHit({ kind: 'empty' }, d).after).toEqual({ kind: 'empty' });
+    expect(lineHit({ kind: 'hole', holeCharge: 2 }, d).after).toEqual({
+      kind: 'hole',
+      holeCharge: 2,
+    });
+    expect(lineHit({ kind: 'ice' }, d).after).toEqual({ kind: 'block' });
+    expect(d).toEqual({ ...noDestroyed(), iceBroken: 1 });
   });
 });

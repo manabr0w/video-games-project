@@ -27,7 +27,7 @@ describe('GameSession — endless mode (GDD 6.5, 10.4)', () => {
     expect(Number.isInteger(s.seed)).toBe(true);
   });
 
-  it('rejects campaign levels in the MVP', () => {
+  it('rejects an invalid campaign level', () => {
     expect(
       () =>
         new GameSession(

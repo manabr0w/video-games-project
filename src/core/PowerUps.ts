@@ -1,8 +1,11 @@
 // Power-up rules (GDD §9) and their interaction with special cells (GDD §8, table
 // «Взаємодія з бонусами»). Pure functions on Board; GameSession owns inventory and turn rules.
 import { Board, BOARD_SIZE } from './Board';
+import { CRYSTAL_POINTS, lineHit, noDestroyed, type Destroyed } from './CellRules';
 import { FAMILIES } from './Shapes';
-import type { Cell, MoveResult, PowerUpType, Shape } from './types';
+import type { Cell, PowerUpType, Shape } from './types';
+
+export { CRYSTAL_POINTS, noDestroyed, type Destroyed };
 
 /** Maximum number of each power-up in the inventory (GDD §9). */
 export const INVENTORY_CAP = 3;
@@ -24,20 +27,8 @@ export const POWER_UP_TYPES: ReadonlyArray<PowerUpType> = ['bomb', 'laser', 'rer
 export const BOMB_POINTS_PER_CELL = 2;
 /** Laser: +10 per cleared line (no multiplier). */
 export const LASER_POINTS_PER_LINE = 10;
-/** Collected crystal: +20 (no multiplier), by any source. */
-export const CRYSTAL_POINTS = 20;
 /** Charge of a black hole when the level data does not set one (GDD §8). */
 export const HOLE_CHARGE = 3;
-
-export type Destroyed = MoveResult['destroyed'];
-
-export const noDestroyed = (): Destroyed => ({
-  blocks: 0,
-  asteroids: 0,
-  crystals: 0,
-  iceBroken: 0,
-  holesClosed: 0,
-});
 
 /** What happened to one cell, for VFX: `before` is the cell before the power-up. */
 export interface AffectedCell {
@@ -133,9 +124,10 @@ export function applyBomb(board: Board, row: number, col: number): BoardEffect |
 }
 
 /**
- * Laser (GDD §8, §9): clears one row or column like a line clear. +10 for the line; blocks and
- * asteroids are destroyed; ice loses its layer and stays as a normal block (+1 ice goal);
- * crystals are collected (+20); a hole on the line loses 1 charge and closes at 0.
+ * Laser (GDD §8, §9): clears one row or column with the line-clear rules (CellRules.lineHit):
+ * +10 for the line; blocks and asteroids are destroyed; ice loses its layer and stays as a
+ * normal block (+1 ice goal); crystals are collected (+20). A hole on the line loses 1 charge
+ * and closes at 0 (holes are cut from the campaign, D-31, but the rule is kept).
  * Returns null (board untouched) when the target is invalid.
  */
 export function applyLaser(board: Board, line: 'row' | 'col', index: number): BoardEffect | null {
@@ -148,28 +140,15 @@ export function applyLaser(board: Board, line: 'row' | 'col', index: number): Bo
   for (const [r, c] of lineCells(line, index)) {
     const before = board.getCell(r, c);
     if (!isTarget(before)) continue;
-    let after: Cell = EMPTY;
-    switch (before.kind) {
-      case 'block':
-        effect.destroyed.blocks++;
-        break;
-      case 'asteroid':
-        effect.destroyed.asteroids++;
-        break;
-      case 'ice':
-        effect.destroyed.iceBroken++;
-        after = { kind: 'block', ...(before.color ? { color: before.color } : {}) };
-        break;
-      case 'crystal':
-        effect.destroyed.crystals++;
-        effect.points += CRYSTAL_POINTS;
-        break;
-      case 'hole': {
-        const charge = (before.holeCharge ?? HOLE_CHARGE) - 1;
-        if (charge <= 0) effect.destroyed.holesClosed++;
-        else after = { kind: 'hole', holeCharge: charge };
-        break;
-      }
+    let after: Cell;
+    if (before.kind === 'hole') {
+      const charge = (before.holeCharge ?? HOLE_CHARGE) - 1;
+      if (charge <= 0) effect.destroyed.holesClosed++;
+      after = charge <= 0 ? EMPTY : { kind: 'hole', holeCharge: charge };
+    } else {
+      const hit = lineHit(before, effect.destroyed);
+      effect.points += hit.points;
+      after = hit.after;
     }
     board.setCell(r, c, after);
     effect.cells.push({ row: r, col: c, before: { ...before }, after: { ...after } });
