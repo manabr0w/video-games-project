@@ -5,3 +5,4 @@ test-results
 docs/gdd.html
 docs/*.pdf
 package-lock.json
+docs/testing/saves/invalid-broken.json

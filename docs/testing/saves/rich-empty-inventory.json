@@ -1,0 +1,44 @@
+{
+  "version": 1,
+  "levels": {
+    "1": {
+      "stars": 3,
+      "bestScore": 100
+    },
+    "2": {
+      "stars": 3,
+      "bestScore": 110
+    },
+    "3": {
+      "stars": 3,
+      "bestScore": 120
+    },
+    "4": {
+      "stars": 3,
+      "bestScore": 130
+    },
+    "5": {
+      "stars": 3,
+      "bestScore": 140
+    }
+  },
+  "stardust": 1000,
+  "inventory": {
+    "bomb": 0,
+    "laser": 0,
+    "reroll": 0,
+    "rotate": 0
+  },
+  "rewardsClaimed": [5],
+  "endless": {
+    "highScores": []
+  },
+  "tutorialSeen": ["drag", "clear", "combo", "bomb", "energy"],
+  "settings": {
+    "music": 0.7,
+    "sfx": 0.8,
+    "lang": "uk",
+    "reduceMotion": false,
+    "colorblind": false
+  }
+}

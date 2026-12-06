@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "levels": {},
+  "stardust": 0,
+  "inventory": {
+    "bomb": 0,
+    "laser": 0,
+    "reroll": 1,
+    "rotate": 1
+  },
+  "rewardsClaimed": [],
+  "endless": {
+    "highScores": []
+  },
+  "tutorialSeen": [],
+  "settings": {
+    "music": 0.7,
+    "sfx": 0.8,
+    "lang": "uk",
+    "reduceMotion": false,
+    "colorblind": false
+  }
+}
