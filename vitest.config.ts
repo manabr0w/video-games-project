@@ -9,6 +9,8 @@ export default defineConfig({
       include: [
         'src/core/**/*.ts',
         'src/services/SaveService.ts',
+        'src/services/Economy.ts',
+        'src/services/SaveFile.ts',
         'src/services/I18n.ts',
         'src/services/Records.ts',
       ],
