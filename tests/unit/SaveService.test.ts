@@ -6,6 +6,7 @@ import {
   defaultSave,
   validateSave,
   migrate,
+  normalizeSave,
   runMigrations,
   parseImport,
   MIGRATIONS,
@@ -229,30 +230,104 @@ describe('SaveService — migration chain (GDD 14.5)', () => {
   });
 });
 
-describe('SaveService — stricter validation (D-46)', () => {
+describe('SaveService — normalisation of out-of-range values (D-46)', () => {
   const d = defaultSave('uk');
-  it.each([
-    ['stars above 3', { ...d, levels: { 1: { stars: 4, bestScore: 1 } } }],
-    ['fractional stars', { ...d, levels: { 1: { stars: 1.5, bestScore: 1 } } }],
-    ['negative best score', { ...d, levels: { 1: { stars: 1, bestScore: -1 } } }],
-    ['non-numeric level id', { ...d, levels: { abc: { stars: 1, bestScore: 1 } } }],
-    ['level id 0', { ...d, levels: { 0: { stars: 1, bestScore: 1 } } }],
-    ['negative stardust', { ...d, stardust: -1 }],
-    ['fractional stardust', { ...d, stardust: 1.5 }],
-    ['inventory over the cap', { ...d, inventory: { ...d.inventory, bomb: 4 } }],
-    ['negative inventory', { ...d, inventory: { ...d.inventory, laser: -1 } }],
-    [
-      'more than 10 records',
-      { ...d, endless: { highScores: Array(11).fill({ score: 1, date: 'x' }) } },
-    ],
-    ['volume above 1', { ...d, settings: { ...d.settings, music: 1.5 } }],
-    ['negative volume', { ...d, settings: { ...d.settings, sfx: -0.1 } }],
-  ])('rejects %s', (_name, data) => {
-    expect(validateSave(data)).toBe(false);
+
+  it('wrong types are still rejected', () => {
+    expect(validateSave({ ...d, stardust: '5' })).toBe(false);
+    expect(validateSave({ ...d, levels: { 1: { stars: null, bestScore: 1 } } })).toBe(false);
+    expect(validateSave({ ...d, inventory: { ...d.inventory, bomb: Infinity } })).toBe(false);
+    expect(validateSave({ ...d, settings: { ...d.settings, music: 'loud' } })).toBe(false);
   });
 
-  it('accepts the GDD example profile', () => {
-    expect(validateSave(richProfile())).toBe(true);
+  it('out-of-range values pass the type check', () => {
+    expect(validateSave({ ...d, stardust: -1, inventory: { ...d.inventory, bomb: 9 } })).toBe(true);
+  });
+
+  it('clamps stars to 0…3 and makes best scores whole and ≥ 0', () => {
+    const n = normalizeSave({
+      ...d,
+      levels: {
+        '1': { stars: 4, bestScore: -1 },
+        '2': { stars: 1.7, bestScore: 10.9 },
+        '3': { stars: -2, bestScore: 5 },
+      },
+    });
+    expect(n.levels).toEqual({
+      '1': { stars: 3, bestScore: 0 },
+      '2': { stars: 1, bestScore: 10 },
+      '3': { stars: 0, bestScore: 5 },
+    });
+  });
+
+  it('clamps the inventory to 0…INVENTORY_CAP and stardust to a whole number ≥ 0', () => {
+    const n = normalizeSave({
+      ...d,
+      stardust: -40,
+      inventory: { bomb: 4, laser: -1, reroll: 2.5, rotate: 3 },
+    });
+    expect(n.inventory).toEqual({ bomb: 3, laser: 0, reroll: 2, rotate: 3 });
+    expect(n.stardust).toBe(0);
+    expect(normalizeSave({ ...d, stardust: 12.8 }).stardust).toBe(12);
+  });
+
+  it('sorts records by score (stable), trims them to 10 and fixes negative scores', () => {
+    const highScores = [
+      { score: 5, date: '2026-12-01' },
+      { score: 50, date: '2026-12-02' },
+      { score: -3, date: '2026-12-03' },
+      ...Array.from({ length: 10 }, (_, i) => ({ score: 20, date: `2026-11-${10 + i}` })),
+    ];
+    const n = normalizeSave({ ...d, endless: { highScores } });
+    expect(n.endless.highScores).toHaveLength(10);
+    expect(n.endless.highScores[0]).toEqual({ score: 50, date: '2026-12-02' });
+    expect(n.endless.highScores.slice(1).map((h) => h.date)).toEqual(
+      Array.from({ length: 9 }, (_, i) => `2026-11-${10 + i}`),
+    );
+    const neg = normalizeSave({ ...d, endless: { highScores: [{ score: -3, date: 'x' }] } });
+    expect(neg.endless.highScores).toEqual([{ score: 0, date: 'x' }]);
+  });
+
+  it('clamps volumes to 0…1 and cleans reward ids', () => {
+    const n = normalizeSave({
+      ...d,
+      rewardsClaimed: [5, 5, 10.2, -1],
+      settings: { ...d.settings, music: 1.5, sfx: -0.1 },
+    });
+    expect(n.settings).toMatchObject({ music: 1, sfx: 0 });
+    expect(n.rewardsClaimed).toEqual([5, 10, 0]);
+  });
+
+  it('leaves a valid profile unchanged and does not mutate its input', () => {
+    expect(normalizeSave(richProfile())).toEqual(richProfile());
+    const bad = { ...d, stardust: -1 };
+    normalizeSave(bad);
+    expect(bad.stardust).toBe(-1);
+  });
+
+  it('a stored profile with 12 records loads normalised, not as corrupt', () => {
+    const st = new MemStorage();
+    const highScores = Array.from({ length: 12 }, (_, i) => ({
+      score: 1000 - i * 50,
+      date: `2026-12-${String(i + 1).padStart(2, '0')}`,
+    }));
+    st.setItem(SAVE_KEY, JSON.stringify({ version: 1, endless: { highScores } }));
+    const s = new SaveService(st);
+    expect(s.status).toBe('ok');
+    expect(st.getItem(CORRUPT_KEY)).toBeNull();
+    expect(s.data.endless.highScores).toEqual(highScores.slice(0, 10));
+  });
+
+  it('an imported file with out-of-range values is accepted normalised', () => {
+    const r = parseImport(
+      JSON.stringify({
+        ...richProfile(),
+        stardust: -5,
+        inventory: { bomb: 7, laser: 0, reroll: 0, rotate: 0 },
+      }),
+    );
+    expect(r.ok && r.data.stardust).toBe(0);
+    expect(r.ok && r.data.inventory.bomb).toBe(3);
   });
 });
 
@@ -306,7 +381,7 @@ describe('SaveService — export / import (GDD 14.5, TC-21)', () => {
     for (const bad of [
       '{broken',
       JSON.stringify({ version: 2 }),
-      JSON.stringify({ version: 1, stardust: -5 }),
+      JSON.stringify({ version: 1, stardust: 'lots' }),
     ]) {
       expect(s.importJson(bad).ok).toBe(false);
       expect(s.data).toEqual(richProfile());

@@ -57,32 +57,24 @@ export function defaultSave(lang: Lang = 'uk'): SaveData {
 const isObj = (x: unknown): x is Record<string, unknown> =>
   typeof x === 'object' && x !== null && !Array.isArray(x);
 const isNum = (x: unknown): x is number => typeof x === 'number' && Number.isFinite(x);
-/** Whole number ≥ 0. */
-const isCount = (x: unknown): x is number => Number.isInteger(x) && (x as number) >= 0;
-const inRange = (x: unknown, min: number, max: number): x is number =>
-  isNum(x) && x >= min && x <= max;
 
 /**
- * Schema v1 (GDD §14.5). Besides the types it checks the value ranges a real game can
- * produce, so that an imported file cannot give e.g. 9 stars or a negative balance (D-46).
+ * Schema v1 (GDD §14.5): checks TYPES only. A profile with a wrong type is corrupt;
+ * out-of-range values are fixed by `normalizeSave` instead (D-46).
  */
 export function validateSave(x: unknown): x is SaveData {
   if (!isObj(x) || x.version !== SAVE_VERSION) return false;
   if (!isObj(x.levels)) return false;
-  for (const [id, lv] of Object.entries(x.levels)) {
-    if (!/^[1-9]\d*$/.test(id)) return false;
-    if (!isObj(lv) || !Number.isInteger(lv.stars) || !inRange(lv.stars, 0, MAX_STARS)) return false;
-    if (!isCount(lv.bestScore)) return false;
+  for (const lv of Object.values(x.levels)) {
+    if (!isObj(lv) || !isNum(lv.stars) || !isNum(lv.bestScore)) return false;
   }
-  if (!isCount(x.stardust)) return false;
+  if (!isNum(x.stardust)) return false;
   const inv = x.inventory;
-  if (!isObj(inv)) return false;
-  if (!POWER_UP_TYPES.every((k) => isCount(inv[k]) && inv[k] <= INVENTORY_CAP)) return false;
-  if (!Array.isArray(x.rewardsClaimed) || !x.rewardsClaimed.every(isCount)) return false;
+  if (!isObj(inv) || !POWER_UP_TYPES.every((k) => isNum(inv[k]))) return false;
+  if (!Array.isArray(x.rewardsClaimed) || !x.rewardsClaimed.every(isNum)) return false;
   if (!isObj(x.endless) || !Array.isArray(x.endless.highScores)) return false;
-  if (x.endless.highScores.length > MAX_HIGH_SCORES) return false;
   if (
-    !x.endless.highScores.every((h) => isObj(h) && isCount(h.score) && typeof h.date === 'string')
+    !x.endless.highScores.every((h) => isObj(h) && isNum(h.score) && typeof h.date === 'string')
   ) {
     return false;
   }
@@ -91,10 +83,49 @@ export function validateSave(x: unknown): x is SaveData {
   }
   const s = x.settings;
   if (!isObj(s)) return false;
-  if (!inRange(s.music, 0, 1) || !inRange(s.sfx, 0, 1)) return false;
-  if (s.lang !== 'uk' && s.lang !== 'en') return false;
+  if (!isNum(s.music) || !isNum(s.sfx) || (s.lang !== 'uk' && s.lang !== 'en')) return false;
   if (typeof s.reduceMotion !== 'boolean' || typeof s.colorblind !== 'boolean') return false;
   return true;
+}
+
+const clamp = (x: number, min: number, max: number): number => Math.min(max, Math.max(min, x));
+/** Whole number ≥ 0. */
+const toCount = (x: number): number => Math.max(0, Math.floor(x));
+
+/**
+ * Brings the values of a type-valid profile into the ranges the game can produce (D-46):
+ * stars 0…3 (whole), best scores / ✦ / record scores ≥ 0 (whole), inventory 0…INVENTORY_CAP,
+ * reward ids whole and unique, records sorted by score (stable) and trimmed to 10, volumes 0…1.
+ * Returns a new object; the input is not changed.
+ */
+export function normalizeSave(data: SaveData): SaveData {
+  const levels: SaveData['levels'] = {};
+  for (const [id, lv] of Object.entries(data.levels)) {
+    levels[id] = {
+      stars: clamp(Math.floor(lv.stars), 0, MAX_STARS),
+      bestScore: toCount(lv.bestScore),
+    };
+  }
+  const inventory = { ...data.inventory };
+  for (const k of POWER_UP_TYPES) inventory[k] = clamp(Math.floor(inventory[k]), 0, INVENTORY_CAP);
+  const highScores = data.endless.highScores
+    .map((h) => ({ score: toCount(h.score), date: h.date }))
+    .sort((a, b) => b.score - a.score)
+    .slice(0, MAX_HIGH_SCORES);
+  return {
+    ...data,
+    levels,
+    stardust: toCount(data.stardust),
+    inventory,
+    rewardsClaimed: [...new Set(data.rewardsClaimed.map(toCount))],
+    endless: { ...data.endless, highScores },
+    tutorialSeen: [...data.tutorialSeen],
+    settings: {
+      ...data.settings,
+      music: clamp(data.settings.music, 0, 1),
+      sfx: clamp(data.settings.sfx, 0, 1),
+    },
+  };
 }
 
 /** One migration step: data of version N in, data of version N + 1 out. */
@@ -171,7 +202,7 @@ function fillDefaults(raw: Record<string, unknown>, lang: Lang): SaveData | null
     endless: { ...d.endless, ...(isObj(raw.endless) ? raw.endless : {}) },
     settings: { ...d.settings, ...(isObj(raw.settings) ? raw.settings : {}) },
   };
-  return validateSave(merged) ? merged : null;
+  return validateSave(merged) ? normalizeSave(merged) : null;
 }
 
 function today(): string {
