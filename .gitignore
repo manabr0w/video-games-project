@@ -1,9 +1,51 @@
+# Dependencies
 node_modules/
+
+# Build output
 dist/
+dist-ssr/
+*.tsbuildinfo
+.vite/
+.cache/
+.eslintcache
+.prettiercache
+
+# Test output
 coverage/
 playwright-report/
 test-results/
 blob-report/
+playwright/.cache/
+
+# Logs
+logs/
 *.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Local environment
+.env
+.env.*
+!.env.example
+*.local
+
+# AI assistant / local tool settings
+.claude/
+
+# Editors
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.swp
+*.swo
+*~
+*.sublime-project
+*.sublime-workspace
+
+# OS files
 .DS_Store
-.vite/
+Thumbs.db
+ehthumbs.db
+Desktop.ini
