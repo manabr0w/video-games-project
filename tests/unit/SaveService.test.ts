@@ -6,6 +6,12 @@ import {
   defaultSave,
   validateSave,
   migrate,
+  runMigrations,
+  parseImport,
+  MIGRATIONS,
+  SAVE_VERSION,
+  type MigrationStep,
+  type SaveData,
   type StorageLike,
 } from '../../src/services/SaveService';
 
@@ -160,5 +166,174 @@ describe('SaveService (GDD 14.5)', () => {
     expect(s.status).toBe('ok');
     expect(s.bestScore).toBe(7);
     expect(s.data.inventory).toEqual({ bomb: 0, laser: 0, reroll: 1, rotate: 1 });
+  });
+});
+
+/** A profile that touches every section (GDD §14.5 example plus extras). */
+const richProfile = (): SaveData => ({
+  version: 1,
+  levels: { '1': { stars: 3, bestScore: 142 }, '2': { stars: 2, bestScore: 61 } },
+  stardust: 140,
+  inventory: { bomb: 1, laser: 0, reroll: 2, rotate: 1 },
+  rewardsClaimed: [5],
+  endless: {
+    highScores: [
+      { score: 1430, date: '2026-12-20' },
+      { score: 980, date: '2026-12-21' },
+    ],
+  },
+  tutorialSeen: ['drag', 'clear', 'combo'],
+  settings: { music: 0.5, sfx: 0.3, lang: 'en', reduceMotion: true, colorblind: false },
+});
+
+describe('SaveService — migration chain (GDD 14.5)', () => {
+  const v1 = { version: 1, a: 1 };
+  const chain: Record<number, MigrationStep> = {
+    1: (d) => ({ ...d, version: 2, b: 2 }),
+    2: (d) => ({ ...d, version: 3, c: (d.a as number) + (d.b as number) }),
+  };
+
+  it('v1 is current and has no steps', () => {
+    expect(SAVE_VERSION).toBe(1);
+    expect(MIGRATIONS).toEqual({});
+    expect(runMigrations(v1)).toEqual(v1);
+  });
+
+  it('runs every step in order up to the target', () => {
+    expect(runMigrations(v1, chain, 3)).toEqual({ version: 3, a: 1, b: 2, c: 3 });
+    expect(runMigrations({ version: 2, a: 5, b: 1 }, chain, 3)).toEqual({
+      version: 3,
+      a: 5,
+      b: 1,
+      c: 6,
+    });
+  });
+
+  it('data already at the target is returned unchanged', () => {
+    const v3 = { version: 3, x: 1 };
+    expect(runMigrations(v3, chain, 3)).toBe(v3);
+  });
+
+  it('rejects a missing step, a step that skips a version, future and bad versions', () => {
+    expect(runMigrations(v1, { 1: chain[1]! }, 3)).toBeNull(); // no 2 → 3
+    expect(runMigrations(v1, { 1: (d) => ({ ...d, version: 3 }) }, 3)).toBeNull();
+    expect(runMigrations({ version: 4 }, chain, 3)).toBeNull();
+    expect(runMigrations({ version: 0 }, chain, 3)).toBeNull();
+    expect(runMigrations({ version: 1.5 }, chain, 3)).toBeNull();
+    expect(runMigrations({ version: '1' }, chain, 3)).toBeNull();
+    expect(runMigrations(null, chain, 3)).toBeNull();
+  });
+
+  it('migrate() drops unknown top-level keys', () => {
+    expect(migrate({ ...defaultSave('uk'), cheat: true })).toEqual(defaultSave('uk'));
+  });
+});
+
+describe('SaveService — stricter validation (D-46)', () => {
+  const d = defaultSave('uk');
+  it.each([
+    ['stars above 3', { ...d, levels: { 1: { stars: 4, bestScore: 1 } } }],
+    ['fractional stars', { ...d, levels: { 1: { stars: 1.5, bestScore: 1 } } }],
+    ['negative best score', { ...d, levels: { 1: { stars: 1, bestScore: -1 } } }],
+    ['non-numeric level id', { ...d, levels: { abc: { stars: 1, bestScore: 1 } } }],
+    ['level id 0', { ...d, levels: { 0: { stars: 1, bestScore: 1 } } }],
+    ['negative stardust', { ...d, stardust: -1 }],
+    ['fractional stardust', { ...d, stardust: 1.5 }],
+    ['inventory over the cap', { ...d, inventory: { ...d.inventory, bomb: 4 } }],
+    ['negative inventory', { ...d, inventory: { ...d.inventory, laser: -1 } }],
+    [
+      'more than 10 records',
+      { ...d, endless: { highScores: Array(11).fill({ score: 1, date: 'x' }) } },
+    ],
+    ['volume above 1', { ...d, settings: { ...d.settings, music: 1.5 } }],
+    ['negative volume', { ...d, settings: { ...d.settings, sfx: -0.1 } }],
+  ])('rejects %s', (_name, data) => {
+    expect(validateSave(data)).toBe(false);
+  });
+
+  it('accepts the GDD example profile', () => {
+    expect(validateSave(richProfile())).toBe(true);
+  });
+});
+
+describe('SaveService — export / import (GDD 14.5, TC-21)', () => {
+  it('export → import in another browser gives an identical profile', () => {
+    const a = new SaveService(new MemStorage());
+    a.data = richProfile();
+    const text = a.exportJson();
+    expect(JSON.parse(text)).toEqual(richProfile());
+
+    const otherStorage = new MemStorage();
+    const b = new SaveService(otherStorage, 'uk');
+    expect(b.importJson(text)).toEqual({ ok: true, data: richProfile() });
+    expect(b.data).toEqual(a.data);
+    // persisted: a reload sees the same profile
+    expect(new SaveService(otherStorage).data).toEqual(richProfile());
+  });
+
+  it('parseImport reports broken JSON as json', () => {
+    expect(parseImport('{"version": 1,')).toEqual({ ok: false, error: 'json' });
+    expect(parseImport('')).toEqual({ ok: false, error: 'json' });
+  });
+
+  it('parseImport reports an invalid schema as schema', () => {
+    expect(parseImport('"text"')).toEqual({ ok: false, error: 'schema' });
+    expect(parseImport('[]')).toEqual({ ok: false, error: 'schema' });
+    expect(parseImport(JSON.stringify({ ...richProfile(), stardust: 'lots' }))).toEqual({
+      ok: false,
+      error: 'schema',
+    });
+  });
+
+  it('parseImport rejects a file from a future version', () => {
+    expect(parseImport(JSON.stringify({ ...richProfile(), version: SAVE_VERSION + 1 }))).toEqual({
+      ok: false,
+      error: 'schema',
+    });
+  });
+
+  it('parseImport fills missing sections using the given language', () => {
+    const r = parseImport('{"version":1}', 'en');
+    expect(r).toEqual({ ok: true, data: defaultSave('en') });
+  });
+
+  it('an invalid file leaves the current profile and storage unchanged', () => {
+    const st = new MemStorage();
+    const s = new SaveService(st);
+    s.data = richProfile();
+    s.save();
+    const stored = st.getItem(SAVE_KEY);
+    for (const bad of [
+      '{broken',
+      JSON.stringify({ version: 2 }),
+      JSON.stringify({ version: 1, stardust: -5 }),
+    ]) {
+      expect(s.importJson(bad).ok).toBe(false);
+      expect(s.data).toEqual(richProfile());
+      expect(st.getItem(SAVE_KEY)).toBe(stored);
+    }
+  });
+});
+
+describe('SaveService — reset (S-14, TC-20)', () => {
+  it('resetProgress returns to a new profile but keeps the settings', () => {
+    const st = new MemStorage();
+    const s = new SaveService(st);
+    s.data = richProfile();
+    s.resetProgress();
+    expect(s.data).toEqual({ ...defaultSave('en'), settings: richProfile().settings });
+    expect(s.data.levels).toEqual({});
+    expect(s.data.stardust).toBe(0);
+    expect(s.data.inventory).toEqual({ bomb: 0, laser: 0, reroll: 1, rotate: 1 });
+    expect(new SaveService(st).data).toEqual(s.data);
+  });
+
+  it('resetTutorial clears only the seen tutorials', () => {
+    const st = new MemStorage();
+    const s = new SaveService(st);
+    s.data = richProfile();
+    s.resetTutorial();
+    expect(s.data).toEqual({ ...richProfile(), tutorialSeen: [] });
+    expect(new SaveService(st).data.tutorialSeen).toEqual([]);
   });
 });
