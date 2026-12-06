@@ -28,6 +28,8 @@ test.describe('TC-05 · Жодна фігура не вміщується (бе�
   });
 
   test('«Ще раз» starts a new run, «Меню» goes back to the menu', async ({ page }) => {
+    // Game Over → new run → Game Over → menu took 28 s of the default 30 s on CI desktop.
+    test.setTimeout(60_000);
     await openGame(page, 506);
     await setBoard(page, checker());
     await setTray(page, ['dot_0', 'o2_0', 'i2_0']);

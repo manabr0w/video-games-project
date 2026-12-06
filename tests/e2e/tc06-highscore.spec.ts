@@ -40,6 +40,10 @@ async function endRun(page: Page): Promise<void> {
 
 test.describe('TC-06 · Рекорд у нескінченному режимі та перезавантаження', () => {
   test('the record survives a page reload and is listed in the top-10', async ({ page }) => {
+    // Two full runs (each with the Game Over animation) plus a reload: ~90 page round-trips.
+    // On the CI runner each round-trip takes ~0.3 s with the 1280x800 canvas, so the default
+    // 30 s budget ran out right before the second Game Over.
+    test.setTimeout(90_000);
     await openGame(page, 606);
     await playScoringRun(page);
     const over = await waitFor(page, (s) => s.gameOverResult !== null, 'result');
