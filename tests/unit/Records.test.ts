@@ -45,14 +45,14 @@ describe('Records screen model (GDD S-13)', () => {
     expect(recordRows(many, 11).some((r) => r.highlighted)).toBe(false);
   });
 
-  it('sums campaign stars and caps them at 60', () => {
-    expect(MAX_CAMPAIGN_STARS).toBe(60);
+  it('sums campaign stars and caps them at 45 (15 levels, D-47)', () => {
+    expect(MAX_CAMPAIGN_STARS).toBe(45);
     expect(campaignStars({})).toBe(0);
     expect(
       campaignStars({ '1': { stars: 3, bestScore: 1 }, '2': { stars: 2, bestScore: 1 } }),
     ).toBe(5);
     const all: Record<string, { stars: number; bestScore: number }> = {};
     for (let i = 1; i <= 25; i++) all[String(i)] = { stars: 3, bestScore: 0 };
-    expect(campaignStars(all)).toBe(60);
+    expect(campaignStars(all)).toBe(45);
   });
 });
