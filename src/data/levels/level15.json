@@ -1,0 +1,34 @@
+{
+  "id": 15,
+  "world": 3,
+  "titleKey": "level.15.title",
+  "seed": 15031,
+  "difficulty": "normal",
+  "goals": [
+    {
+      "type": "crystals",
+      "target": 6
+    },
+    {
+      "type": "ice"
+    }
+  ],
+  "moves": 30,
+  "stars": [0, 4, 7],
+  "board": [
+    "...CC...",
+    "...CC...",
+    "C......C",
+    "........",
+    "........",
+    "C......I",
+    ".II...I.",
+    ".I....I."
+  ],
+  "startPowerUps": [],
+  "tutorial": null,
+  "reward": {
+    "laser": 2,
+    "rotate": 1
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "id": 2,
+  "world": 1,
+  "titleKey": "level.2.title",
+  "seed": 2031,
+  "difficulty": "easy",
+  "goals": [
+    {
+      "type": "lines",
+      "target": 3
+    }
+  ],
+  "moves": 20,
+  "stars": [0, 8, 12],
+  "board": [
+    "........",
+    "........",
+    "........",
+    "........",
+    "........",
+    "........",
+    "........",
+    "........"
+  ],
+  "startPowerUps": [],
+  "tutorial": "clear",
+  "reward": null
+}

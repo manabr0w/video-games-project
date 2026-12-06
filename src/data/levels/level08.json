@@ -1,0 +1,27 @@
+{
+  "id": 8,
+  "world": 2,
+  "titleKey": "level.8.title",
+  "seed": 8031,
+  "difficulty": "normal",
+  "goals": [
+    {
+      "type": "asteroids"
+    }
+  ],
+  "moves": 26,
+  "stars": [0, 4, 7],
+  "board": [
+    "...A....",
+    "......A.",
+    ".A......",
+    "....A...",
+    "...A...A",
+    "..A.....",
+    ".....A..",
+    "A......."
+  ],
+  "startPowerUps": [],
+  "tutorial": null,
+  "reward": null
+}

@@ -1,0 +1,27 @@
+{
+  "id": 13,
+  "world": 3,
+  "titleKey": "level.13.title",
+  "seed": 13031,
+  "difficulty": "normal",
+  "goals": [
+    {
+      "type": "ice"
+    }
+  ],
+  "moves": 26,
+  "stars": [0, 4, 7],
+  "board": [
+    "..I..I..",
+    "..I..I..",
+    "........",
+    "........",
+    "........",
+    "......I.",
+    ".I......",
+    ".I....I."
+  ],
+  "startPowerUps": [],
+  "tutorial": "rotate",
+  "reward": null
+}

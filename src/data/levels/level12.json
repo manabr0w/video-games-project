@@ -1,0 +1,28 @@
+{
+  "id": 12,
+  "world": 3,
+  "titleKey": "level.12.title",
+  "seed": 12031,
+  "difficulty": "normal",
+  "goals": [
+    {
+      "type": "crystals",
+      "target": 5
+    }
+  ],
+  "moves": 22,
+  "stars": [0, 5, 9],
+  "board": [
+    "....C...",
+    ".C......",
+    "........",
+    "......C.",
+    "..C.....",
+    "........",
+    "C.......",
+    ".....C.."
+  ],
+  "startPowerUps": ["rotate"],
+  "tutorial": "crystal",
+  "reward": null
+}

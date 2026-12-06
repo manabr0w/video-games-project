@@ -1,0 +1,27 @@
+{
+  "id": 11,
+  "world": 3,
+  "titleKey": "level.11.title",
+  "seed": 11031,
+  "difficulty": "normal",
+  "goals": [
+    {
+      "type": "ice"
+    }
+  ],
+  "moves": 20,
+  "stars": [0, 5, 9],
+  "board": [
+    "........",
+    "........",
+    "........",
+    "........",
+    "........",
+    "........",
+    ".....II.",
+    ".II....."
+  ],
+  "startPowerUps": [],
+  "tutorial": "ice",
+  "reward": null
+}

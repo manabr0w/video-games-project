@@ -1,0 +1,28 @@
+{
+  "id": 9,
+  "world": 2,
+  "titleKey": "level.9.title",
+  "seed": 9031,
+  "difficulty": "normal",
+  "goals": [
+    {
+      "type": "score",
+      "target": 220
+    }
+  ],
+  "moves": 32,
+  "stars": [0, 4, 7],
+  "board": [
+    "..A.....",
+    "..A.....",
+    "........",
+    "......A.",
+    ".A......",
+    "........",
+    ".....A..",
+    ".....A.."
+  ],
+  "startPowerUps": [],
+  "tutorial": null,
+  "reward": null
+}

@@ -1,0 +1,27 @@
+{
+  "id": 6,
+  "world": 2,
+  "titleKey": "level.6.title",
+  "seed": 6031,
+  "difficulty": "normal",
+  "goals": [
+    {
+      "type": "asteroids"
+    }
+  ],
+  "moves": 20,
+  "stars": [0, 5, 9],
+  "board": [
+    "........",
+    "..A.....",
+    ".....A..",
+    "........",
+    "........",
+    ".A......",
+    "......A.",
+    "........"
+  ],
+  "startPowerUps": [],
+  "tutorial": "asteroid",
+  "reward": null
+}
