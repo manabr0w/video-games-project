@@ -1,5 +1,5 @@
 import type Phaser from 'phaser';
-import { GAME_H, GAME_W, LAYOUT, SCENES } from '../config';
+import { DRAG_SPEED, GAME_H, GAME_W, LAYOUT, SCENES } from '../config';
 import { streakMultiplier } from '../core/Scoring';
 import { ctx } from '../services/AppContext';
 import type { BaseScene } from '../scenes/BaseScene';
@@ -21,6 +21,8 @@ export interface BPApi {
     scale: number;
     board: { x: number; y: number; cell: number };
     traySlots: Point[];
+    /** Piece movement per pointer movement while dragging (DRAG_SPEED). */
+    dragSpeed: number;
     buttons: Record<string, Point>;
   };
   setBoard(matrix: number[][]): void;
@@ -106,6 +108,7 @@ export function installTestApi(game: Phaser.Game): void {
         scale: sx,
         board: { x: origin.x, y: origin.y, cell: B.cell * sx },
         traySlots: [0, 1, 2].map((i) => toCss(GameScene.slotCenter(i))),
+        dragSpeed: DRAG_SPEED,
         buttons,
       };
     },

@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import {
   CLEAR_ANIM_MS,
+  DRAG_SPEED,
   GAME_OVER_DELAY_MS,
   LAYOUT,
   PAL,
@@ -32,8 +33,12 @@ export interface DragState {
   slot: number;
   shape: Shape;
   view: Phaser.GameObjects.Container;
-  grabX: number;
-  grabY: number;
+  /** Pointer position when the drag started. */
+  startX: number;
+  startY: number;
+  /** Piece top-left when the drag started (grab point and touch offset applied). */
+  originX: number;
+  originY: number;
   touch: boolean;
   row: number;
   col: number;
@@ -264,13 +269,16 @@ export class GameScene extends BaseScene {
     const grabY = Phaser.Math.Clamp(p.y - top, 0, rows * T.cell) * k;
     const view = this.pieceView(shape, B.cell, false).setDepth(60).setAlpha(0.8);
     this.trayViews[slot]?.setVisible(false);
+    const touch = p.wasTouch;
     this.drag = {
       slot,
       shape,
       view,
-      grabX,
-      grabY,
-      touch: p.wasTouch,
+      startX: p.x,
+      startY: p.y,
+      originX: p.x - grabX,
+      originY: p.y - grabY - (touch ? TOUCH_OFFSET_CELLS * B.cell : 0),
+      touch,
       row: 0,
       col: 0,
       inBoard: false,
@@ -287,8 +295,9 @@ export class GameScene extends BaseScene {
   private updateDrag(p: Phaser.Input.Pointer): void {
     const d = this.drag;
     if (!d) return;
-    const x = p.x - d.grabX;
-    const y = p.y - d.grabY - (d.touch ? TOUCH_OFFSET_CELLS * B.cell : 0);
+    // The piece moves DRAG_SPEED times farther than the pointer, counted from the drag start.
+    const x = d.originX + (p.x - d.startX) * DRAG_SPEED;
+    const y = d.originY + (p.y - d.startY) * DRAG_SPEED;
     d.view.setPosition(x, y);
     // Snap: round the piece's top-left corner to the nearest cell (GDD §6.3).
     d.col = Math.round((x - B.x) / B.cell);
