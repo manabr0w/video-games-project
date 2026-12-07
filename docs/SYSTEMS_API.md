@@ -269,6 +269,12 @@ if (key && !save.data.tutorialSeen.includes(key)) {
 
 **Settings S-14.** `save.data.settings` holds `music`, `sfx` (0…1), `lang` (always `'uk'`, no
 switch: D-31), `reduceMotion`, `colorblind` (cut, D-31). Change and call `save.save()` right away.
+After changing `sfx`, also set `ctx().audio.volume` so the new volume applies at once.
+
+**Sounds.** `ctx().audio.play('sfx_…')` plays a key from `SFX` in `services/AudioService.ts`. To
+add a key that has no file yet (`sfx_energy`, `sfx_star`, `sfx_win`, …): put `<name>.ogg` and
+`<name>.mp3` into `src/assets/audio/`, add the name to `SfxFile` and the key to `SfxKey` and
+`SFX` with a `gain` that brings it to the common level (D-64), and add a row to `CREDITS.md`.
 
 - **Open question O-1:** S-14 has two switches («Тряска екрана», «Спалахи») but schema v1 has one
   `reduceMotion` flag. Not decided (see `docs/DECISIONS.md` O-1); until then, do not add new save

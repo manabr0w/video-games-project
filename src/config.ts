@@ -89,6 +89,8 @@ export const LAYOUT = {
 export const CLEAR_ANIM_MS = 350;
 export const TRAY_APPEAR_MS = 150;
 export const TOUCH_OFFSET_CELLS = 1.5;
+/** A dragged piece moves this many times farther than the pointer (15 % faster), see D-63. */
+export const DRAG_SPEED = 1.15;
 export const GAME_OVER_DELAY_MS = 600;
 export const MAX_PARTICLES = 300;
 

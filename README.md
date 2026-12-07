@@ -81,8 +81,9 @@ src/
   scenes/              Boot, Preload (S-01), Menu (S-02), Records (S-13), Game (S-12), Pause (S-09 + S-16), GameOver
   ui/                  кнопки UI-кіту, панелі, логотип, запечені текстури
   fx/                  спалах ліній, частинки, спливаючий текст, тряска
-  services/            SaveService (localStorage, схема v1), Records (модель S-13), AudioService (WebAudio), I18n, AppContext
+  services/            SaveService (localStorage, схема v1), Records (модель S-13), AudioService (звуки Kenney, Phaser Sound), I18n, AppContext
   locales/             uk.json (основна), en.json (заглушка)
+  assets/audio/        звукові ефекти .ogg + .mp3 (Kenney, CC0, див. CREDITS.md)
   test/TestApi.ts      window.__BP__ (лише з ?test=1)
 tests/
   unit/                Vitest — ядро, SaveService, I18n

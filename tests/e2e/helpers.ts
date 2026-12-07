@@ -37,6 +37,7 @@ export interface BPLayout {
   scale: number;
   board: { x: number; y: number; cell: number };
   traySlots: Pt[];
+  dragSpeed: number;
   buttons: Record<string, Pt>;
 }
 
@@ -150,8 +151,9 @@ export async function dragPath(
 }
 
 /**
- * Pointer position that drops the piece grabbed at its tray centre with its top-left cell
- * on (row, col). Touch adds the 1.5-cell upward offset of GDD §6.3.
+ * Pointer position that drops the piece grabbed at `from` (its tray centre) with its top-left
+ * cell on (row, col). Touch adds the 1.5-cell upward offset of GDD §6.3. The piece moves
+ * `dragSpeed` times farther than the pointer, so the pointer travels 1 / dragSpeed of the way.
  */
 export function dropPoint(
   l: BPLayout,
@@ -159,13 +161,17 @@ export function dropPoint(
   row: number,
   col: number,
   touch: boolean,
+  from: Pt,
 ): Pt {
   const rows = Math.max(...item.cells.map((c) => c[0])) + 1;
   const cols = Math.max(...item.cells.map((c) => c[1])) + 1;
   const cell = l.board.cell;
+  // Where the pointer would end up if the piece followed it 1:1.
+  const x = l.board.x + (col + cols / 2) * cell;
+  const y = l.board.y + (row + rows / 2) * cell + (touch ? 1.5 * cell : 0);
   return {
-    x: l.board.x + (col + cols / 2) * cell,
-    y: l.board.y + (row + rows / 2) * cell + (touch ? 1.5 * cell : 0),
+    x: from.x + (x - from.x) / l.dragSpeed,
+    y: from.y + (y - from.y) / l.dragSpeed,
   };
 }
 
@@ -181,7 +187,7 @@ export async function dragPiece(
   const item = s.tray[slot];
   if (!item) throw new Error(`Tray slot ${slot} is empty`);
   const from = l.traySlots[slot] as Pt;
-  await dragPath(page, from, dropPoint(l, item, row, col, isTouch(page)), beforeRelease);
+  await dragPath(page, from, dropPoint(l, item, row, col, isTouch(page), from), beforeRelease);
 }
 
 /** Boots the game with the test API and opens the endless mode from the menu. */

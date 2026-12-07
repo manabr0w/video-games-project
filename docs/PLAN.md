@@ -39,7 +39,7 @@ Legend: `[ ]` open, `[x]` done (verified by the test listed in the right column)
 | [x] 3.5 | Game feel: line flash, particles (≤ 300), «Комбо ×N», PERFECT, camera shake on 4+, 350 ms input lock                                 | §7          | TC-03 + manual               |
 | [x] 3.6 | Pause (button, Esc, visibilitychange): Continue / Restart / Settings (disabled) / Exit (confirm)                                     | S-09        | `pause.spec.ts` + screenshot |
 | [x] 3.7 | Game over window: «Кінець гри», «Немає місця», score, top-10 place, Again / Menu                                                     | S-12 / S-11 | TC-05, TC-06 + screenshot    |
-| [x] 3.8 | Audio: sfx_pick/place/invalid/clear_1…4/click/lose (+perfect), WebAudio synth, M = mute                                              | §13.5       | `audio.spec.ts`              |
+| [x] 3.8 | Audio: sfx_pick/place/invalid/clear_1…4/click/lose (+perfect), Kenney CC0 .ogg + .mp3 (D-64), M = mute                               | §13.5       | `audio.spec.ts` + unit       |
 | [x] 3.9 | Test API: `?seed=`, `?test=1` → `window.__BP__` (getState, getLayout, setBoard, setTray)                                             | prompt §4   | used by all e2e              |
 
 ## 4. E2E (Playwright, both projects, preview + Docker)

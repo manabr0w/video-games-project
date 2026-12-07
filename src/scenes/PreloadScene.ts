@@ -1,3 +1,4 @@
+import Phaser from 'phaser';
 import { PAL, SCENES, TXT } from '../config';
 import { ctx } from '../services/AppContext';
 import { t } from '../services/I18n';
@@ -7,13 +8,18 @@ import { BaseScene } from './BaseScene';
 /** S-01 · Loading: logo, progress bar, «Торкніться, щоб почати», version. */
 export class PreloadScene extends BaseScene {
   ready = false;
+  private loaded = false;
+  private filled = false;
 
   constructor() {
     super(SCENES.preload);
   }
 
-  create(): void {
+  /** Draws S-01 and loads the sound files; the bar follows the loader. */
+  preload(): void {
     this.ready = false;
+    this.loaded = false;
+    this.filled = false;
     this.resetButtons();
     starfield(this);
     logo(this, 128, 400, 44, 48, 9);
@@ -30,20 +36,45 @@ export class PreloadScene extends BaseScene {
       color: TXT.faint,
     });
 
-    // All assets are generated or bundled, so loading is quick; the bar still reports it.
-    const progress = { v: 0 };
+    // The bar shows the loader progress, but takes at least 450 ms to fill so it stays visible.
+    let progress = 0;
+    const shown = { v: 0 };
+    const draw = () => {
+      const v = Math.min(shown.v, progress);
+      fill.clear();
+      fill.fillStyle(PAL.cyan, 1);
+      fill.fillRoundedRect(bar.x, bar.y, Math.max(bar.h, bar.w * v), bar.h, 10);
+      pct.setText(`${Math.round(v * 100)}%`);
+    };
+    this.load.on(Phaser.Loader.Events.PROGRESS, (v: number) => {
+      progress = v;
+      draw();
+    });
+    this.load.once(Phaser.Loader.Events.COMPLETE, () => {
+      progress = 1;
+      draw();
+    });
     this.tweens.add({
-      targets: progress,
+      targets: shown,
       v: 1,
       duration: 450,
-      onUpdate: () => {
-        fill.clear();
-        fill.fillStyle(PAL.cyan, 1);
-        fill.fillRoundedRect(bar.x, bar.y, Math.max(bar.h, bar.w * progress.v), bar.h, 10);
-        pct.setText(`${Math.round(progress.v * 100)}%`);
+      onUpdate: draw,
+      onComplete: () => {
+        this.filled = true;
+        this.finish();
       },
-      onComplete: () => this.onLoaded(),
     });
+    ctx().audio.load(this);
+  }
+
+  create(): void {
+    this.loaded = true;
+    this.finish();
+  }
+
+  /** Both the files and the bar animation are done. */
+  private finish(): void {
+    if (this.loaded && this.filled && !this.ready) this.onLoaded();
   }
 
   private onLoaded(): void {
